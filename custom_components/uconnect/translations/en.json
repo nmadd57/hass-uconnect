@@ -32,7 +32,8 @@
                 "title": "API Configuration",
                 "data": {
                     "scan_interval": "Scan Interval (min)",
-                    "add_command_entities": "Add command entities (Button/Lock/Switch)"
+                    "add_command_entities": "Add command entities (Button/Lock/Switch)",
+                    "excluded_vins": "Excluded VINs (comma-separated)"
                 }
             }
         }

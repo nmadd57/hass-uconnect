@@ -24,6 +24,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from .const import (
     CONF_BRAND_REGION,
     CONF_DISABLE_TLS_VERIFICATION,
+    CONF_EXCLUDED_VINS,
     BRANDS,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
@@ -67,6 +68,11 @@ class UconnectDataUpdateCoordinator(DataUpdateCoordinator):
             config_entry.options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL) * 60
         )
 
+        excluded_raw = config_entry.options.get(CONF_EXCLUDED_VINS, "")
+        self.excluded_vins: set[str] = {
+            v.strip().upper() for v in excluded_raw.split(",") if v.strip()
+        }
+
         super().__init__(
             hass,
             _LOGGER,
@@ -87,6 +93,11 @@ class UconnectDataUpdateCoordinator(DataUpdateCoordinator):
                 raise
             # On subsequent runs, log and fall back to cached data
             _LOGGER.warning("Update failed, falling back to cached data: %s", err)
+
+        for vin in self.excluded_vins:
+            if vin in self.client.vehicles:
+                _LOGGER.debug("Excluding VIN %s as configured", vin)
+                del self.client.vehicles[vin]
 
         await self._async_update_extra_data()
 
@@ -166,3 +177,7 @@ class UconnectDataUpdateCoordinator(DataUpdateCoordinator):
             seconds=config_entry.options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
             * 60
         )
+        excluded_raw = config_entry.options.get(CONF_EXCLUDED_VINS, "")
+        self.excluded_vins = {
+            v.strip().upper() for v in excluded_raw.split(",") if v.strip()
+        }
