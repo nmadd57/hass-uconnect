@@ -5,6 +5,9 @@ from __future__ import annotations
 from datetime import timedelta
 import logging
 
+from requests import Response
+from requests.exceptions import HTTPError as RequestsHTTPError
+
 from py_uconnect import Client
 from py_uconnect.command import Command
 from py_uconnect.api import CHARGING_LEVELS_BY_NAME
@@ -73,6 +76,8 @@ class UconnectDataUpdateCoordinator(DataUpdateCoordinator):
             v.strip().upper() for v in excluded_raw.split(",") if v.strip()
         }
 
+        self._patch_api_for_exclusions()
+
         super().__init__(
             hass,
             _LOGGER,
@@ -80,6 +85,25 @@ class UconnectDataUpdateCoordinator(DataUpdateCoordinator):
             update_interval=timedelta(seconds=self.refresh_interval),
             always_update=True,
         )
+
+    def _patch_api_for_exclusions(self) -> None:
+        """Wrap client.api.get_vehicle so excluded VINs raise a 404.
+
+        The library's refresh() loop handles 404 by skipping the vehicle and
+        continuing, which lets the rest of the account's vehicles load normally.
+        A raw 502 would abort the entire loop instead.
+        """
+        original = self.client.api.get_vehicle
+        coordinator = self
+
+        def _get_vehicle(vin: str) -> dict:
+            if vin.upper() in coordinator.excluded_vins:
+                resp = Response()
+                resp.status_code = 404
+                raise RequestsHTTPError(response=resp)
+            return original(vin)
+
+        self.client.api.get_vehicle = _get_vehicle
 
     async def _async_update_data(self):
         """Update data via library. Called by update_coordinator periodically."""
