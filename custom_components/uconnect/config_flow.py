@@ -28,6 +28,7 @@ from .const import (
     CONF_BRAND_REGION,
     CONF_DISABLE_TLS_VERIFICATION,
     CONF_ADD_COMMAND_ENTITIES,
+    CONF_EXCLUDED_VINS,
     DEFAULT_SCAN_INTERVAL,
     DEFAULT_PIN,
     DOMAIN,
@@ -53,6 +54,7 @@ OPTIONS_SCHEMA = vol.Schema(
         ): vol.All(vol.Coerce(int), vol.Range(min=1, max=999)),
         vol.Optional(CONF_PIN, default=DEFAULT_PIN): str,
         vol.Required(CONF_ADD_COMMAND_ENTITIES): bool,
+        vol.Optional(CONF_EXCLUDED_VINS, default=""): str,
     }
 )
 

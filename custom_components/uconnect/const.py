@@ -48,5 +48,6 @@ BRANDS = {
 
 DEFAULT_PIN: str = ""
 DEFAULT_SCAN_INTERVAL: int = 5
+CONF_EXCLUDED_VINS: str = "excluded_vins"
 
 UNIT_DYNAMIC: str = "dynamic"
